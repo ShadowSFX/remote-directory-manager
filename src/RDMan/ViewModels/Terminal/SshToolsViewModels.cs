@@ -3,6 +3,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RDMan.Core.Models;
+using RDMan.Core.Security;
 using RDMan.Core.Ssh;
 using RDMan.Infrastructure;
 using RDMan.Services.Ssh;
@@ -13,11 +14,13 @@ namespace RDMan.ViewModels.Terminal;
 
 public sealed partial class SshKeyItemViewModel : ObservableObject
 {
-    public SshKeyItemViewModel(SshKeyEntry key, int usage)
+    public SshKeyItemViewModel(SshKeyEntry key, int usage, ISecretProtector secrets)
     {
         Key = key;
         _name = key.Name;
         Usage = usage;
+        // Encrypted by another machine/account (config copied from another PC): DPAPI can't open it here.
+        IsUnreadable = key.HasKeyMaterial && secrets.TryUnprotect(key.ProtectedKey) is null;
     }
 
     public SshKeyEntry Key { get; }
@@ -34,8 +37,10 @@ public sealed partial class SshKeyItemViewModel : ObservableObject
         Key.ProtectedPassphrase is not null ? Loc.T("SshKeys.PassphraseSaved") : null,
         Key.Certificate is not null ? Loc.T("SshKeys.Certificate") : null,
         Key.HasKeyMaterial ? null : Loc.T("SshKeys.Missing"),
+        IsUnreadable ? Loc.T("SshKeys.Unreadable") : null,
     }.Where(s => !string.IsNullOrWhiteSpace(s)));
-    public bool IsMissing => !Key.HasKeyMaterial;
+    public bool IsUnreadable { get; }
+    public bool IsMissing => !Key.HasKeyMaterial || IsUnreadable;
 }
 
 /// <summary>Private keys stored (encrypted) in RDMan: import, rename, delete.</summary>
@@ -59,7 +64,7 @@ public sealed partial class SshKeysViewModel : ObservableObject
         foreach (var n in Walk(_main.State.Document.Root))
             if (n.SshAuth is { Mode: SshAuthMode.Key, KeyId: { } id }) usage[id] = usage.GetValueOrDefault(id) + 1;
         foreach (var k in _main.State.Document.SshKeys.OrderBy(k => k.Name, StringComparer.CurrentCultureIgnoreCase))
-            Items.Add(new SshKeyItemViewModel(k, usage.GetValueOrDefault(k.Id)));
+            Items.Add(new SshKeyItemViewModel(k, usage.GetValueOrDefault(k.Id), _main.State.Secrets));
         OnPropertyChanged(nameof(IsEmpty));
     }
 

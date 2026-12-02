@@ -370,8 +370,11 @@ public sealed partial class SshEditorViewModel : ObservableObject
         var existing = main.State.Document.SshKeys.FirstOrDefault(k => k.Fingerprint == entry.Fingerprint);
         if (existing is not null)
         {
-            if (!existing.HasKeyMaterial) existing.ProtectedKey = entry.ProtectedKey; // restore after an export without secrets
+            // Always take the fresh copy: the stored one may be missing (export without secrets) or encrypted by
+            // another machine/account (config copied from another PC), which DPAPI can't open here.
+            existing.ProtectedKey = entry.ProtectedKey;
             if (remember && entry.ProtectedPassphrase is not null) existing.ProtectedPassphrase = entry.ProtectedPassphrase;
+            else if (secrets.TryUnprotect(existing.ProtectedPassphrase) is null) existing.ProtectedPassphrase = null;
             main.State.MarkDirty();
             main.Toasts.Show(Loc.F("Term.Editor.Key.AlreadyImported", existing.Name));
             return existing;

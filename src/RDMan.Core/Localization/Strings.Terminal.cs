@@ -224,6 +224,7 @@ public static partial class Strings
         T("SshKeys.PassphraseSaved", "frase guardada", "passphrase saved");
         T("SshKeys.Certificate", "con certificado", "with certificate");
         T("SshKeys.Missing", "sin la llave (exportada sin secretos): vuelve a importarla", "key missing (exported without secrets): import it again");
+        T("SshKeys.Unreadable", "cifrada en otro equipo o usuario de Windows: vuelve a importarla", "encrypted on another computer or Windows account: import it again");
         T("SshKeys.ConfirmDelete", "Se eliminará la llave {0} de RDMan. El archivo original no se toca.", "The key {0} will be removed from RDMan. The original file isn't touched.");
         T("SshKeys.ConfirmDeleteUsed", "Se eliminará la llave {0}. Los {1} servidores o grupos que la usan volverán a heredar su inicio de sesión.", "The key {0} will be removed. The {1} servers or groups using it will go back to inheriting their sign-in.");
         T("SshImport.Title", "Importar de ~/.ssh/config", "Import from ~/.ssh/config");
